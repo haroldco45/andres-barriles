@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Andres Barriles — Panel de Gestión</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0b08;
+    --surface: #1a1510;
+    --surface2: #231e17;
+    --border: #3a2e20;
+    --gold: #d4a017;
+    --gold2: #f0c040;
+    --amber: #e07b20;
+    --red: #c0392b;
+    --green: #27ae60;
+    --text: #f0e8d8;
+    --muted: #8a7a62;
+    --barrel: #5c3d1e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 10% 20%, rgba(212,160,23,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 80%, rgba(224,123,32,0.05) 0%, transparent 50%);
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #1a1007 0%, #0d0b08 100%);
+    border-bottom: 2px solid var(--gold);
+    padding: 0 20px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 4px 20px rgba(212,160,23,0.15);
+  }
+  .header-inner {
+    max-width: 960px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 44px; height: 44px;
+    background: var(--gold);
+    border-radius: 8px;
+    display: grid; place-items: center;
+    font-size: 22px;
+  }
+  .brand-name { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--gold2); letter-spacing: 2px; }
+  .brand-sub { font-size: 11px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin-top: -4px; }
+  .header-time { font-family: 'Barlow Condensed', sans-serif; font-size: 15px; color: var(--muted); letter-spacing: 1px; }
+
+  /* ── NAV TABS ── */
+  .tabs {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 66px; z-index: 90;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    flex: 1; min-width: 100px;
+    padding: 12px 8px;
+    background: none; border: none; cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px; font-weight: 600;
+    color: var(--muted); letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); background: rgba(212,160,23,0.05); }
+  .tab-btn.active { color: var(--gold2); border-bottom-color: var(--gold); }
+  .tab-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--red); color: #fff;
+    font-size: 10px; font-weight: 700; margin-left: 5px;
+  }
+
+  /* ── MAIN ── */
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 80px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px; font-weight: 700;
+    color: var(--gold2); letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── KPI ROW ── */
+  .kpi-row { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 18px; }
+  .kpi {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 12px;
+    text-align: center;
+  }
+  .kpi-val { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--gold2); line-height: 1; }
+  .kpi-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+  .kpi.alert .kpi-val { color: var(--red); }
+  .kpi.ok .kpi-val { color: var(--green); }
+
+  /* ── ALERT BANNER ── */
+  .alert-banner {
+    background: rgba(192,57,43,0.15);
+    border: 1px solid rgba(192,57,43,0.4);
+    border-left: 4px solid var(--red);
+    border-radius: 6px; padding: 12px 14px;
+    margin-bottom: 12px;
+    font-size: 14px; color: #e88;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .alert-banner.warn {
+    background: rgba(224,123,32,0.12);
+    border-color: rgba(224,123,32,0.4);
+    border-left-color: var(--amber);
+    color: #f0b070;
+  }
+  .alert-banner.info {
+    background: rgba(212,160,23,0.1);
+    border-color: rgba(212,160,23,0.3);
+    border-left-color: var(--gold);
+    color: var(--gold2);
+  }
+
+  /* ── TASK LIST ── */
+  .task-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-check {
+    width: 22px; height: 22px; border-radius: 5px;
+    border: 2px solid var(--border);
+    background: none; cursor: pointer;
+    flex-shrink: 0; margin-top: 1px;
+    display: grid; place-items: center;
+    transition: all 0.2s; color: transparent; font-size: 13px;
+  }
+  .task-check.done { background: var(--green); border-color: var(--green); color: #fff; }
+  .task-text { flex: 1; }
+  .task-name { font-size: 14px; color: var(--text); }
+  .task-name.done { text-decoration: line-through; color: var(--muted); }
+  .task-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .task-priority {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    padding: 2px 6px; border-radius: 3px; flex-shrink: 0; margin-top: 3px;
+  }
+  .priority-alta { background: rgba(192,57,43,0.2); color: #e88; }
+  .priority-media { background: rgba(224,123,32,0.2); color: #f0b070; }
+  .priority-baja { background: rgba(39,174,96,0.2); color: #7dc; }
+
+  /* ── EMPLOYEE LIST ── */
+  .emp-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .emp-item:last-child { border-bottom: none; }
+  .emp-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--barrel); border: 2px solid var(--border);
+    display: grid; place-items: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--gold);
+    flex-shrink: 0;
+  }
+  .emp-info { flex: 1; }
+  .emp-name { font-weight: 600; font-size: 14px; }
+  .emp-role { font-size: 12px; color: var(--muted); }
+  .emp-status {
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    padding: 3px 8px; border-radius: 12px;
+  }
+  .status-activo { background: rgba(39,174,96,0.2); color: #7dc; }
+  .status-celular { background: rgba(192,57,43,0.2); color: #e88; }
+  .status-ausente { background: rgba(138,122,98,0.2); color: var(--muted); }
+  .emp-warn { font-size: 11px; color: var(--red); margin-top: 2px; }
+
+  /* ── FORMS ── */
+  .form-row { margin-bottom: 12px; }
+  label { font-size: 12px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 5px; }
+  input, select, textarea {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); padding: 10px 12px;
+    font-family: 'Barlow', sans-serif; font-size: 14px;
+    outline: none; transition: border-color 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+  select option { background: #1a1510; }
+  textarea { resize: vertical; min-height: 70px; }
+  .btn {
+    width: 100%; padding: 13px;
+    background: var(--gold); color: #0d0b08;
+    border: none; border-radius: 8px; cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 15px; font-weight: 700; letter-spacing: 2px;
+    text-transform: uppercase; transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .btn:hover { background: var(--gold2); }
+  .btn.secondary {
+    background: transparent; color: var(--gold);
+    border: 1px solid var(--gold);
+  }
+  .btn.danger { background: var(--red); color: #fff; }
+
+  /* ── LETRERO STATUS ── */
+  .letrero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .letrero-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .letrero-name { font-size: 13px; font-weight: 600; }
+  .letrero-estado {
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    padding: 3px 8px; border-radius: 3px; align-self: flex-start;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .estado-ok { background: rgba(39,174,96,0.2); color: #7dc; }
+  .estado-caido { background: rgba(192,57,43,0.2); color: #e88; }
+  .letrero-nota { font-size: 11px; color: var(--muted); }
+
+  /* ── COMUNICADOS ── */
+  .comunicado-item {
+    padding: 12px; background: var(--surface2);
+    border-left: 3px solid var(--gold);
+    border-radius: 0 6px 6px 0; margin-bottom: 10px;
+  }
+  .comunicado-item.urgente { border-left-color: var(--red); }
+  .comunicado-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .comunicado-titulo { font-weight: 600; font-size: 14px; }
+  .comunicado-fecha { font-size: 11px; color: var(--muted); }
+  .comunicado-body { font-size: 13px; color: #c8baa8; line-height: 1.5; }
+  .comunicado-de { font-size: 11px; color: var(--gold); margin-top: 6px; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.8); backdrop-filter: blur(4px);
+    place-items: center; padding: 20px;
+  }
+  .modal-overlay.open { display: grid; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--gold);
+    border-radius: 12px; padding: 20px; width: 100%; max-width: 480px;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px;
+    color: var(--gold2); letter-spacing: 2px; margin-bottom: 16px;
+  }
+
+  /* ── FOOTER ── */
+  .app-footer {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    text-align: center; padding: 8px 16px;
+    font-size: 10px; color: var(--muted); letter-spacing: 1px;
+  }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px;
+    color: var(--gold2); letter-spacing: 2px;
+  }
+  .btn-small {
+    padding: 7px 14px; font-size: 12px;
+    background: var(--gold); color: #0d0b08;
+    border: none; border-radius: 6px; cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    transition: background 0.2s;
+  }
+  .btn-small:hover { background: var(--gold2); }
+  .btn-small.sec { background: transparent; color: var(--gold); border: 1px solid var(--gold); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  .tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    letter-spacing: 1px; padding: 2px 7px; border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .tag-oro { background: rgba(212,160,23,0.2); color: var(--gold2); }
+  .tag-rojo { background: rgba(192,57,43,0.2); color: #e88; }
+  .tag-verde { background: rgba(39,174,96,0.2); color: #7dc; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+  .pulse { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">🍺</div>
+      <div>
+        <div class="brand-name">Andres Barriles</div>
+        <div class="brand-sub">Panel de Gestión</div>
+      </div>
+    </div>
+    <div class="header-time" id="headerTime">--:--</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('dashboard')">📊 Inicio</button>
+  <button class="tab-btn" onclick="switchTab('empleados')">👥 Empleados <span class="tab-badge" id="badgeEmp">0</span></button>
+  <button class="tab-btn" onclick="switchTab('tareas')">✅ Tareas <span class="tab-badge" id="badgeTareas">0</span></button>
+  <button class="tab-btn" onclick="switchTab('letreros')">🪧 Letreros</button>
+  <button class="tab-btn" onclick="switchTab('comunicados')">📢 Avisos</button>
+</div>
+
+<main>
+
+  <!-- ═══ DASHBOARD ═══ -->
+  <div id="screen-dashboard" class="screen active">
+    <div style="margin-bottom:16px;">
+      <div id="alertasResumen"></div>
+    </div>
+
+    <div class="kpi-row" id="kpiRow">
+      <!-- generado por JS -->
+    </div>
+
+    <div class="card">
+      <div class="card-title">⚡ Tareas Urgentes Pendientes</div>
+      <div id="tareasUrgentesResumen"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🪧 Estado Letreros</div>
+      <div id="letrerosResumen"></div>
+    </div>
+
+    <div style="height:60px"></div>
+  </div>
+
+  <!-- ═══ EMPLEADOS ═══ -->
+  <div id="screen-empleados" class="screen">
+    <div class="section-header">
+      <div class="section-title">Empleados</div>
+      <button class="btn-small" onclick="openModal('modalEmp')">+ Agregar</button>
+    </div>
+
+    <div class="alert-banner warn" style="margin-bottom:14px;">
+      ⚠️ Empleados en celular durante turno serán marcados. El dueño recibe alerta inmediata.
+    </div>
+
+    <div id="empList"></div>
+  </div>
+
+  <!-- ═══ TAREAS ═══ -->
+  <div id="screen-tareas" class="screen">
+    <div class="section-header">
+      <div class="section-title">Tareas</div>
+      <button class="btn-small" onclick="openModal('modalTarea')">+ Nueva</button>
+    </div>
+
+    <div id="filtroTareas" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+      <button class="btn-small sec filtro-btn active" onclick="filtrarTareas('todas',this)">Todas</button>
+      <button class="btn-small sec filtro-btn" onclick="filtrarTareas('pendiente',this)">Pendientes</button>
+      <button class="btn-small sec filtro-btn" onclick="filtrarTareas('completada',this)">Completadas</button>
+    </div>
+
+    <div id="tareasList"></div>
+  </div>
+
+  <!-- ═══ LETREROS ═══ -->
+  <div id="screen-letreros" class="screen">
+    <div class="section-header">
+      <div class="section-title">Letreros del Local</div>
+      <button class="btn-small" onclick="openModal('modalLetrero')">+ Agregar</button>
+    </div>
+
+    <div class="alert-banner" style="margin-bottom:14px;">
+      🚨 Los letreros caídos afectan la imagen del restaurante. Toca el estado para actualizarlo.
+    </div>
+
+    <div class="letrero-grid" id="letreroGrid"></div>
+  </div>
+
+  <!-- ═══ COMUNICADOS ═══ -->
+  <div id="screen-comunicados" class="screen">
+    <div class="section-header">
+      <div class="section-title">Avisos al Personal</div>
+      <button class="btn-small" onclick="openModal('modalComunicado')">+ Nuevo</button>
+    </div>
+
+    <div id="comunicadosList"></div>
+  </div>
+
+</main>
+
+<!-- ═══ MODALES ═══ -->
+
+<!-- Modal Empleado -->
+<div class="modal-overlay" id="modalEmp">
+  <div class="modal">
+    <div class="modal-title">Nuevo Empleado</div>
+    <div class="form-row"><label>Nombre completo</label><input id="empNombre" placeholder="Ej: Carlos Pérez"></div>
+    <div class="form-row"><label>Cargo</label>
+      <select id="empCargo">
+        <option>Mesero/a</option><option>Cajero/a</option><option>Cocinero/a</option>
+        <option>Bartender</option><option>Ayudante de cocina</option><option>Domiciliario</option>
+      </select>
+    </div>
+    <div class="form-row"><label>Turno</label>
+      <select id="empTurno"><option>Mañana</option><option>Tarde</option><option>Noche</option><option>Completo</option></select>
+    </div>
+    <div class="form-row"><label>Teléfono (WhatsApp)</label><input id="empTel" placeholder="3001234567" type="tel"></div>
+    <button class="btn" onclick="agregarEmpleado()">✅ Guardar Empleado</button>
+    <button class="btn secondary" onclick="closeModal('modalEmp')" style="margin-top:8px;">Cancelar</button>
+  </div>
+</div>
+
+<!-- Modal Tarea -->
+<div class="modal-overlay" id="modalTarea">
+  <div class="modal">
+    <div class="modal-title">Nueva Tarea</div>
+    <div class="form-row"><label>Descripción de la tarea</label><textarea id="tareaDesc" placeholder="Ej: Limpiar la zona de mesas del fondo"></textarea></div>
+    <div class="form-row"><label>Asignar a</label>
+      <select id="tareaEmp"><option value="">— Sin asignar —</option></select>
+    </div>
+    <div class="form-row"><label>Prioridad</label>
+      <select id="tareaPrio"><option value="alta">🔴 Alta</option><option value="media">🟡 Media</option><option value="baja">🟢 Baja</option></select>
+    </div>
+    <div class="form-row"><label>Fecha límite</label><input id="tareaFecha" type="date"></div>
+    <button class="btn" onclick="agregarTarea()">✅ Crear Tarea</button>
+    <button class="btn secondary" onclick="closeModal('modalTarea')" style="margin-top:8px;">Cancelar</button>
+  </div>
+</div>
+
+<!-- Modal Letrero -->
+<div class="modal-overlay" id="modalLetrero">
+  <div class="modal">
+    <div class="modal-title">Agregar Letrero</div>
+    <div class="form-row"><label>Nombre del letrero</label><input id="letreroNombre" placeholder="Ej: Letrero fachada principal"></div>
+    <div class="form-row"><label>Ubicación</label><input id="letreroUbic" placeholder="Ej: Entrada, Barra, Baños..."></div>
+    <div class="form-row"><label>Estado inicial</label>
+      <select id="letreroEstado"><option value="ok">✅ En buen estado</option><option value="caido">🔴 Caído / Dañado</option></select>
+    </div>
+    <div class="form-row"><label>Nota (opcional)</label><input id="letreroNota" placeholder="Observación"></div>
+    <button class="btn" onclick="agregarLetrero()">✅ Guardar</button>
+    <button class="btn secondary" onclick="closeModal('modalLetrero')" style="margin-top:8px;">Cancelar</button>
+  </div>
+</div>
+
+<!-- Modal Comunicado -->
+<div class="modal-overlay" id="modalComunicado">
+  <div class="modal">
+    <div class="modal-title">Nuevo Aviso</div>
+    <div class="form-row"><label>Título del aviso</label><input id="comTitulo" placeholder="Ej: Política de uso de celular"></div>
+    <div class="form-row"><label>Mensaje</label><textarea id="comBody" placeholder="Escribe el aviso aquí..."></textarea></div>
+    <div class="form-row"><label>Tipo</label>
+      <select id="comTipo"><option value="normal">📢 Informativo</option><option value="urgente">🚨 Urgente</option></select>
+    </div>
+    <button class="btn" onclick="agregarComunicado()">📢 Publicar Aviso</button>
+    <button class="btn secondary" onclick="closeModal('modalComunicado')" style="margin-top:8px;">Cancelar</button>
+  </div>
+</div>
+
+<!-- Modal Reporte Celular -->
+<div class="modal-overlay" id="modalCelular">
+  <div class="modal">
+    <div class="modal-title">⚠️ Reportar uso de celular</div>
+    <div style="font-size:14px;color:#c8baa8;margin-bottom:14px;">Selecciona el empleado que está usando el celular en turno:</div>
+    <div id="celularEmpList"></div>
+    <button class="btn secondary" onclick="closeModal('modalCelular')" style="margin-top:12px;">Cancelar</button>
+  </div>
+</div>
+
+<div class="app-footer">Desarrollada por Vibras Positivas HM — Derechos de Autor Reservados</div>
+
+<script>
+// ══════════════════════════════════════
+// ESTADO GLOBAL
+// ══════════════════════════════════════
+const KEY = 'andresbarriles_v1';
+let state = JSON.parse(localStorage.getItem(KEY) || 'null') || {
+  empleados: [
+    { id:1, nombre:'Juan Rivas', cargo:'Mesero/a', turno:'Tarde', tel:'', avisos:0 },
+    { id:2, nombre:'Diana Torres', cargo:'Cajero/a', turno:'Completo', tel:'', avisos:0 },
+    { id:3, nombre:'Pedro Mena', cargo:'Cocinero/a', turno:'Mañana', tel:'', avisos:0 },
+  ],
+  tareas: [
+    { id:1, desc:'Revisar y reparar letreros de la fachada', emp:'', prio:'alta', fecha:'', estado:'pendiente', fecha_creacion: fechaHoy() },
+    { id:2, desc:'Limpiar vidrios de la entrada', emp:'Juan Rivas', prio:'media', fecha:'', estado:'pendiente', fecha_creacion: fechaHoy() },
+    { id:3, desc:'Reponer servilletas en todas las mesas', emp:'Diana Torres', prio:'baja', fecha:'', estado:'completada', fecha_creacion: fechaHoy() },
+  ],
+  letreros: [
+    { id:1, nombre:'Letrero fachada principal', ubic:'Entrada', estado:'caido', nota:'Se cayó hace 3 días' },
+    { id:2, nombre:'Menú luminoso barra', ubic:'Barra', estado:'caido', nota:'Foco quemado' },
+    { id:3, nombre:'Letrero de baños', ubic:'Pasillo', estado:'ok', nota:'' },
+    { id:4, nombre:'Precio del día', ubic:'Vitrina', estado:'ok', nota:'' },
+  ],
+  comunicados: [
+    { id:1, titulo:'Política de Celulares en Turno', body:'Queda PROHIBIDO el uso del celular personal durante el turno activo. El incumplimiento genera llamado de atención. La atención al cliente es prioridad.', tipo:'urgente', fecha: fechaHoy() },
+    { id:2, titulo:'Buena presentación personal', body:'Recuerden portar el uniforme limpio y mantener una actitud amable con todos los clientes.', tipo:'normal', fecha: fechaHoy() },
+  ],
+  reportes_celular: [],
+  nextId: 10,
+};
+
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function fechaHoy() { return new Date().toLocaleDateString('es-CO',{timeZone:'America/Bogota'}); }
+function horaAhora() {
+  return new Date().toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit'});
+}
+
+// ══════════════════════════════════════
+// RELOJ
+// ══════════════════════════════════════
+function tickReloj() {
+  const now = new Date().toLocaleString('es-CO',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('headerTime').textContent = now;
+}
+setInterval(tickReloj, 1000); tickReloj();
+
+// ══════════════════════════════════════
+// TABS
+// ══════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+tab).classList.add('active');
+  event.target.classList.add('active');
+  renderAll();
+}
+
+// ══════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════
+function renderAll() {
+  renderDashboard();
+  renderEmpleados();
+  renderTareas('todas');
+  renderLetreros();
+  renderComunicados();
+  renderBadges();
+}
+
+function renderBadges() {
+  const empProblema = state.empleados.filter(e=>e.avisos>0).length;
+  const tareasP = state.tareas.filter(t=>t.estado==='pendiente').length;
+  document.getElementById('badgeEmp').textContent = empProblema;
+  document.getElementById('badgeTareas').textContent = tareasP;
+  document.getElementById('badgeEmp').style.display = empProblema ? 'inline-flex':'none';
+  document.getElementById('badgeTareas').style.display = tareasP ? 'inline-flex':'none';
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  const tareasP = state.tareas.filter(t=>t.estado==='pendiente');
+  const tareasAlta = tareasP.filter(t=>t.prio==='alta');
+  const letrerosCaidos = state.letreros.filter(l=>l.estado==='caido');
+  const empConAvisos = state.empleados.filter(e=>e.avisos>0);
+
+  // Alertas
+  let alertasHtml = '';
+  if(letrerosCaidos.length>0)
+    alertasHtml += `<div class="alert-banner"><span class="pulse">🚨</span> ${letrerosCaidos.length} letrero(s) CAÍDO(S) — requieren atención urgente.</div>`;
+  if(empConAvisos.length>0)
+    alertasHtml += `<div class="alert-banner warn">⚠️ ${empConAvisos.length} empleado(s) con reportes de uso de celular en turno.</div>`;
+  if(tareasAlta.length>0)
+    alertasHtml += `<div class="alert-banner"><span>🔴</span> ${tareasAlta.length} tarea(s) de prioridad ALTA pendientes.</div>`;
+  if(!alertasHtml)
+    alertasHtml = `<div class="alert-banner info">✅ Todo bajo control. Buen servicio hoy.</div>`;
+  document.getElementById('alertasResumen').innerHTML = alertasHtml;
+
+  // KPIs
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi ${tareasAlta.length>0?'alert':'ok'}">
+      <div class="kpi-val">${tareasAlta.length}</div>
+      <div class="kpi-lbl">Tareas urgentes</div>
+    </div>
+    <div class="kpi ${letrerosCaidos.length>0?'alert':'ok'}">
+      <div class="kpi-val">${letrerosCaidos.length}</div>
+      <div class="kpi-lbl">Letreros caídos</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val">${state.empleados.length}</div>
+      <div class="kpi-lbl">Empleados</div>
+    </div>
+    <div class="kpi ${empConAvisos.length>0?'alert':'ok'}">
+      <div class="kpi-val">${empConAvisos.length}</div>
+      <div class="kpi-lbl">Reportes celular</div>
+    </div>
+  `;
+
+  // Tareas urgentes resumen
+  const urgentes = tareasAlta.slice(0,3);
+  document.getElementById('tareasUrgentesResumen').innerHTML = urgentes.length
+    ? urgentes.map(t=>`<div class="task-item"><div style="width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;margin-top:6px;"></div><div class="task-text"><div class="task-name">${t.desc}</div><div class="task-meta">${t.emp||'Sin asignar'}</div></div></div>`).join('')
+    : '<div style="color:var(--muted);font-size:13px;">No hay tareas urgentes pendientes 🎉</div>';
+
+  // Letreros resumen
+  document.getElementById('letrerosResumen').innerHTML = state.letreros.length
+    ? state.letreros.map(l=>`<div class="task-item">
+        <span style="font-size:18px;">${l.estado==='ok'?'✅':'🔴'}</span>
+        <div class="task-text"><div class="task-name">${l.nombre}</div><div class="task-meta">${l.ubic}${l.nota?' — '+l.nota:''}</div></div>
+      </div>`).join('')
+    : '<div style="color:var(--muted);font-size:13px;">Sin letreros registrados.</div>';
+}
+
+// ── EMPLEADOS ──
+function renderEmpleados() {
+  const el = document.getElementById('empList');
+  if(!state.empleados.length){
+    el.innerHTML='<div style="color:var(--muted);font-size:14px;padding:20px 0;text-align:center;">No hay empleados registrados.</div>';
+    return;
+  }
+  el.innerHTML = state.empleados.map(e=>`
+    <div class="emp-item">
+      <div class="emp-avatar">${e.nombre.charAt(0)}</div>
+      <div class="emp-info">
+        <div class="emp-name">${e.nombre}</div>
+        <div class="emp-role">${e.cargo} · Turno ${e.turno}</div>
+        ${e.avisos>0?`<div class="emp-warn">⚠️ ${e.avisos} reporte(s) de celular</div>`:''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+        <button onclick="reportarCelular(${e.id})" style="font-size:11px;padding:4px 8px;background:rgba(192,57,43,0.15);color:#e88;border:1px solid rgba(192,57,43,0.3);border-radius:4px;cursor:pointer;">📵 Celular</button>
+        ${e.avisos>0?`<button onclick="resetAvisos(${e.id})" style="font-size:10px;padding:3px 6px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:4px;cursor:pointer;">Limpiar</button>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── TAREAS ──
+let filtroActivo = 'todas';
+function filtrarTareas(filtro, btn) {
+  filtroActivo = filtro;
+  document.querySelectorAll('.filtro-btn').forEach(b=>{b.classList.remove('active');b.style.background='transparent';b.style.color='var(--gold)';});
+  btn.style.background='var(--gold)'; btn.style.color='#0d0b08';
+  renderTareas(filtro);
+}
+function renderTareas(filtro) {
+  const el = document.getElementById('tareasList');
+  let lista = state.tareas;
+  if(filtro==='pendiente') lista = lista.filter(t=>t.estado==='pendiente');
+  if(filtro==='completada') lista = lista.filter(t=>t.estado==='completada');
+  if(!lista.length){
+    el.innerHTML='<div style="color:var(--muted);font-size:14px;padding:20px 0;text-align:center;">No hay tareas en esta categoría.</div>';
+    return;
+  }
+  el.innerHTML = lista.map(t=>`
+    <div class="task-item">
+      <div class="task-check ${t.estado==='completada'?'done':''}" onclick="toggleTarea(${t.id})">
+        ${t.estado==='completada'?'✓':''}
+      </div>
+      <div class="task-text">
+        <div class="task-name ${t.estado==='completada'?'done':''}">${t.desc}</div>
+        <div class="task-meta">${t.emp||'Sin asignar'}${t.fecha?' · Vence: '+t.fecha:''} · ${t.fecha_creacion}</div>
+      </div>
+      <span class="task-priority priority-${t.prio}">${t.prio}</span>
+    </div>
+  `).join('');
+}
+
+// ── LETREROS ──
+function renderLetreros() {
+  const el = document.getElementById('letreroGrid');
+  if(!state.letreros.length){
+    el.innerHTML='<div style="color:var(--muted);font-size:14px;padding:20px 0;">No hay letreros registrados.</div>';
+    return;
+  }
+  el.innerHTML = state.letreros.map(l=>`
+    <div class="letrero-item">
+      <div class="letrero-name">${l.nombre}</div>
+      <div class="letrero-name" style="font-size:11px;color:var(--muted);">📍 ${l.ubic}</div>
+      <span class="letrero-estado ${l.estado==='ok'?'estado-ok':'estado-caido'}" onclick="toggleLetrero(${l.id})">
+        ${l.estado==='ok'?'✅ OK':'🔴 Caído'}
+      </span>
+      ${l.nota?`<div class="letrero-nota">${l.nota}</div>`:''}
+    </div>
+  `).join('');
+}
+
+// ── COMUNICADOS ──
+function renderComunicados() {
+  const el = document.getElementById('comunicadosList');
+  if(!state.comunicados.length){
+    el.innerHTML='<div style="color:var(--muted);font-size:14px;padding:20px 0;text-align:center;">No hay avisos publicados.</div>';
+    return;
+  }
+  el.innerHTML = [...state.comunicados].reverse().map(c=>`
+    <div class="comunicado-item ${c.tipo==='urgente'?'urgente':''}">
+      <div class="comunicado-header">
+        <div class="comunicado-titulo">${c.tipo==='urgente'?'🚨 ':''} ${c.titulo}</div>
+        <div class="comunicado-fecha">${c.fecha}</div>
+      </div>
+      <div class="comunicado-body">${c.body}</div>
+      <div class="comunicado-de">— Administración Andres Barriles</div>
+    </div>
+  `).join('');
+}
+
+// ══════════════════════════════════════
+// ACCIONES
+// ══════════════════════════════════════
+function agregarEmpleado() {
+  const nombre = document.getElementById('empNombre').value.trim();
+  if(!nombre) return alert('Ingresa el nombre del empleado.');
+  state.empleados.push({
+    id: ++state.nextId,
+    nombre,
+    cargo: document.getElementById('empCargo').value,
+    turno: document.getElementById('empTurno').value,
+    tel: document.getElementById('empTel').value,
+    avisos: 0
+  });
+  save(); closeModal('modalEmp');
+  document.getElementById('empNombre').value='';
+  renderAll();
+}
+
+function reportarCelular(id) {
+  const emp = state.empleados.find(e=>e.id===id);
+  if(!emp) return;
+  if(confirm(`¿Reportar a ${emp.nombre} por uso de celular en turno?`)) {
+    emp.avisos = (emp.avisos||0) + 1;
+    state.reportes_celular.push({ emp: emp.nombre, hora: horaAhora(), fecha: fechaHoy() });
+    save(); renderAll();
+    alert(`⚠️ Reporte registrado para ${emp.nombre}.\nTotal reportes: ${emp.avisos}`);
+  }
+}
+
+function resetAvisos(id) {
+  const emp = state.empleados.find(e=>e.id===id);
+  if(emp && confirm(`¿Limpiar reportes de ${emp.nombre}?`)) {
+    emp.avisos = 0; save(); renderAll();
+  }
+}
+
+function agregarTarea() {
+  const desc = document.getElementById('tareaDesc').value.trim();
+  if(!desc) return alert('Escribe la descripción de la tarea.');
+  state.tareas.push({
+    id: ++state.nextId,
+    desc,
+    emp: document.getElementById('tareaEmp').value,
+    prio: document.getElementById('tareaPrio').value,
+    fecha: document.getElementById('tareaFecha').value,
+    estado: 'pendiente',
+    fecha_creacion: fechaHoy()
+  });
+  save(); closeModal('modalTarea');
+  document.getElementById('tareaDesc').value='';
+  renderAll();
+}
+
+function toggleTarea(id) {
+  const t = state.tareas.find(t=>t.id===id);
+  if(t) { t.estado = t.estado==='completada'?'pendiente':'completada'; save(); renderAll(); }
+}
+
+function agregarLetrero() {
+  const nombre = document.getElementById('letreroNombre').value.trim();
+  if(!nombre) return alert('Ingresa el nombre del letrero.');
+  state.letreros.push({
+    id: ++state.nextId,
+    nombre,
+    ubic: document.getElementById('letreroUbic').value,
+    estado: document.getElementById('letreroEstado').value,
+    nota: document.getElementById('letreroNota').value
+  });
+  save(); closeModal('modalLetrero');
+  document.getElementById('letreroNombre').value='';
+  renderAll();
+}
+
+function toggleLetrero(id) {
+  const l = state.letreros.find(l=>l.id===id);
+  if(l) { l.estado = l.estado==='ok'?'caido':'ok'; save(); renderAll(); }
+}
+
+function agregarComunicado() {
+  const titulo = document.getElementById('comTitulo').value.trim();
+  const body = document.getElementById('comBody').value.trim();
+  if(!titulo||!body) return alert('Completa el título y el mensaje.');
+  state.comunicados.push({
+    id: ++state.nextId, titulo, body,
+    tipo: document.getElementById('comTipo').value,
+    fecha: fechaHoy()
+  });
+  save(); closeModal('modalComunicado');
+  document.getElementById('comTitulo').value='';
+  document.getElementById('comBody').value='';
+  renderAll();
+}
+
+// ══════════════════════════════════════
+// MODALES
+// ══════════════════════════════════════
+function openModal(id) {
+  if(id==='modalTarea') {
+    const sel = document.getElementById('tareaEmp');
+    sel.innerHTML = '<option value="">— Sin asignar —</option>' +
+      state.empleados.map(e=>`<option value="${e.nombre}">${e.nombre}</option>`).join('');
+  }
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target===m) m.classList.remove('open'); });
+});
+
+// INIT
+renderAll();
+</script>
+</body>
+</html>
